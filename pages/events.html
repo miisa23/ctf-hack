@@ -29,10 +29,7 @@
     <header class="hero">
       <div class="wrap">
         <h1>Upcoming events</h1>
-        <p class="lead">
-          Only admin-approved events appear here, with the challenge categories
-          they feature.
-        </p>
+        <p class="lead">Only admin-approved events appear here.</p>
         <div class="cta">
           <a class="btn fill" href="/pages/dashboard.html#submit">Submit an event</a>
         </div>
@@ -41,24 +38,16 @@
     <section>
       <div class="wrap">
         <div class="filters">
-          <input type="search" placeholder="Search events" /><select>
+          <input type="search" id="search" placeholder="Search events"/>
+          <select id="format">
             <option value="">All formats</option>
-            <option>jeopardy</option>
-            <option>attack-defense</option>
-            <option>mixed</option></select
-          ><select>
-            <option value="">All categories</option>
-            <option>web</option>
-            <option>crypto</option>
-            <option>osint</option>
-            <option>stego</option>
-            <option>forensics</option>
-            <option>reverse</option>
-            <option>pwn</option>
-            <option>misc</option>
+            <option value="jeopardy">jeopardy</option>
+            <option value="attack-defense">attack-defense</option>
+            <option value="mixed">mixed</option>
           </select>
         </div>
-        <div class="cards">
+        <div class="cards" id="event-cards"></div>
+        <!-- <div class="cards">
           <div class="card">
             <div class="meta">
               <span class="pill jeopardy">jeopardy</span
@@ -98,7 +87,7 @@
             </div>
             <a class="btn sm" href="/pages/dashboard.html">Register team</a>
           </div>
-        </div>
+        </div> -->
       </div>
     </section>
     <footer>
@@ -107,5 +96,71 @@
         ><span>Node.js · Express · PostgreSQL</span>
       </div>
     </footer>
+    <script>
+  function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const fmt = (d) =>
+  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+let allEvents = [];
+
+function render() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const format = document.getElementById('format').value;
+  const box = document.getElementById('event-cards');
+  box.replaceChildren();
+
+  const shown = allEvents.filter(
+    (ev) =>
+      (!format || ev.format === format) &&
+      (!q || `${ev.title} ${ev.host_name}`.toLowerCase().includes(q))
+  );
+
+  if (shown.length === 0) {
+    box.append(el('p', null, 'No events match your filters.'));
+    return;
+  }
+
+  for (const ev of shown) {
+    const card = el('div', 'card');
+
+    const meta = el('div', 'meta');
+    meta.append(
+      el('span', `pill ${ev.format}`, ev.format),
+      el('span', 'mono', `${fmt(ev.starts_at)} – ${fmt(ev.ends_at)}`)
+    );
+
+    const register = el('a', 'btn sm', 'Register team');
+    register.href = '/pages/dashboard.html';
+
+    card.append(meta, el('h3', null, ev.title), el('p', null, `Hosted by ${ev.host_name}`), register);
+
+    if (ev.official_url) {
+      const official = el('a', 'btn ghost sm', 'Official page');
+      official.href = ev.official_url;
+      official.target = '_blank';
+      official.rel = 'noopener';
+      card.append(official);
+    }
+
+    box.append(card);
+  }
+}
+
+async function loadEvents() {
+  const res = await fetch('/api/events');
+  allEvents = await res.json();
+  render();
+}
+
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('format').addEventListener('change', render);
+loadEvents();
+</script>
   </body>
 </html>

@@ -25,6 +25,16 @@ app.get('/api/health', async (req, res) => {
     res.status(500).json({ ok: false, error: 'Database connection failed' });
   }
 });
+app.get('/api/events', async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT id, title, host_name, format, official_url,
+            starts_at, ends_at, e_status
+     FROM events
+     WHERE is_approved = TRUE
+     ORDER BY starts_at`
+  );
+  res.json(rows);
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
