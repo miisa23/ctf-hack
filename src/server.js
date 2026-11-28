@@ -27,11 +27,16 @@ app.get('/api/health', async (req, res) => {
 });
 app.get('/api/events', async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT id, title, host_name, format, official_url,
-            starts_at, ends_at, e_status
+    `SELECT id, title, host_name, format, e_description, official_url,
+            starts_at, ends_at,
+            CASE
+              WHEN ends_at < NOW() THEN 'finished'
+              WHEN starts_at <= NOW() THEN 'active'
+              ELSE 'upcoming'
+            END AS e_status
      FROM events
-     WHERE is_approved = TRUE
-     ORDER BY starts_at`
+     WHERE approval_status = 'approved'
+     ORDER BY starts_at;`
   );
   res.json(rows);
 });
