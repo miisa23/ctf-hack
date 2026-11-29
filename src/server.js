@@ -4,13 +4,26 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { pool } from './db.js';
 
+import session from 'express-session';
+import authRoutes from './routes/auth.js';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 app.use(express.json());
 
+app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {httpOnly: true}
+}));
+app.use('/api/auth', authRoutes);
+
 // "/" → index.html, "/events.html", etc.
 app.use(express.static(path.join(__dirname, '../pages')));
+
+app.use('/scripts', express.static(path.join(__dirname, '../scripts')));
 // "/pages/events.html" (tes liens HTML actuels)
 app.use('/pages', express.static(path.join(__dirname, '../pages')));
 // "/styles/index.css"

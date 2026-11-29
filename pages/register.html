@@ -22,35 +22,63 @@
         <div class="step">2. Pick your specialties</div>
         <div class="step">3. Set your level and country</div>
       </div>
+
       <div class="form">
         <h2>Create account</h2>
         <p class="sub">Enter your details to join the network.</p>
-        <form onsubmit="return false;">
+        <form id="register-form">
           <div class="field">
-            <label for="u">Username</label
-            ><input id="u" maxlength="30" placeholder="e.g. null_ptr" />
+            <label for="u">username</label
+            ><input id="username" maxlength="30" placeholder="e.g. null_ptr" />
           </div>
           <div class="field">
-            <label for="e">Email</label
-            ><input id="e" type="email" placeholder="e.g. you@mail.com" />
+            <label for="email">Email</label
+            ><input id="email" type="email" placeholder="e.g. you@mail.com" />
           </div>
           <div class="field">
-            <label for="p">Password</label
+            <label for="password">Password</label
             ><input
-              id="p"
+              id="password"
               type="password"
               minlength="8"
               placeholder="Enter your password"
+              required
             />
             <p class="hint">Must be at least 8 characters.</p>
           </div>
+          <p id="message" class="hint"></p>
           <button class="btn fill block">Sign up</button>
         </form>
+
         <p class="sub" style="text-align: center; margin: 18px 0 0">
           Already have an account?
           <a href="/pages/login.html" style="color: var(--mint)">Log in</a>
         </p>
       </div>
     </div>
+    <script>
+      document.getElementById('register-form').addEventListener('submit', async(e) => {
+        e.preventDefault();
+
+        const body = {
+          username: document.getElementById('username').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        };
+
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+
+        if(res.ok){
+          window.location.href = '/pages/login.html';
+        } else{
+          document.getElementById('message').textContent = data.error;
+        }
+      });
+    </script>
   </body>
 </html>

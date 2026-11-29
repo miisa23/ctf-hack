@@ -15,14 +15,14 @@
       <aside class="sidebar">
         <a class="logo" href="/pages/index.html">ctf<b>-</b>hack</a>
         <div class="me">
-          <div class="av">NU</div>
-          <div><b>null_ptr</b><br /><span class="mono">player</span></div>
+          <div class="av" id="me-avatar">NU</div>
+          <div><b id="me-name">null_ptr</b><br /><span class="mono">player</span></div>
         </div>
         <a class="on" href="/pages/dashboard.html">Profile</a
         ><a href="/pages/dashboard.html#teams">My teams</a
         ><a href="/pages/dashboard.html#requests">Requests <span class="badge">3</span></a
         ><a href="/pages/events.html">Events</a><a href="/pages/users.html">Find players</a
-        ><a href="/pages/dashboard.html#submit">Submit event</a><a href="/pages/login.html">Log out</a>
+        ><a href="/pages/dashboard.html#submit">Submit event</a><a id="logout-btn" href="#">Log out</a>
       </aside>
       <div class="main">
         <div class="top">
@@ -44,7 +44,7 @@
             <form onsubmit="return false;">
               <div class="two">
                 <div class="field">
-                  <label>Username</label><input value="null_ptr" />
+                  <label>Username</label><input id="profile-username" value="null_ptr" />
                 </div>
                 <div class="field">
                   <label>Country</label
@@ -175,5 +175,26 @@
         </div>
       </div>
     </div>
+    <script>
+      async function loadDashboard() {
+        const res = await fetch('/api/auth/me');
+        if(!res.ok){
+          window.location.href = 'pages/login.html';
+          return;
+        }
+
+        const user = await res.json();
+        document.getElementById('me-name').textContent = user.username;
+        document.getElementById('me-avatar').textContent = user.username.slice(0, 2).toUpperCase();
+        document.getElementById('profile-username').value = user.username;
+      }
+      loadDashboard();
+
+      document.getElementById('logout-btn').addEventListener('click', async(e) => {
+        e.preventDefault();
+        await fetch('/api/auth/logout', {method: 'POST'});
+        window.location.href = '/pages/login.html';
+      });
+    </script>
   </body>
 </html>
