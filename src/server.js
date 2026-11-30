@@ -6,6 +6,7 @@ import { pool } from './db.js';
 
 import session from 'express-session';
 import authRoutes from './routes/auth.js';
+import eventsRouter from './routes/events.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,7 +20,8 @@ app.use(session({
   cookie: {httpOnly: true}
 }));
 app.use('/api/auth', authRoutes);
-
+// app.use('/api/events', require('./routes/events'));
+app.use('/api/events', eventsRouter);
 // "/" → index.html, "/events.html", etc.
 app.use(express.static(path.join(__dirname, '../pages')));
 

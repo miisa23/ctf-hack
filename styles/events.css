@@ -366,6 +366,17 @@ footer .wrap {
   flex-wrap: wrap;
   gap: 10px;
 }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.pagination button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 /* media */
 @media (max-width: 900px) {
   .hero.split .wrap,

@@ -48,6 +48,12 @@
         </div>
         <div class="cards" id="event-cards"></div>
 
+        <!-- The arrows: previous / next page -->
+             <div class="pagination">
+          <button id="prev" class="btn ghost sm" type="button" aria-label="Previous page" disabled>&larr;</button>
+          <span id="page-info" class="mono"></span>
+          <button id="next" class="btn ghost sm" type="button" aria-label="Next page" disabled>&rarr;</button>
+        </div>
       </div>
     </section>
     <footer>
@@ -57,71 +63,113 @@
       </div>
     </footer>
     <script src="/scripts/auth-ui.js"></script>
-    <script>
-  function el(tag, className, text) {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
+        <script>
+      (function () {
+        function el(tag, className, text) {
+          const e = document.createElement(tag);
+          if (className) e.className = className;
+          if (text !== undefined) e.textContent = text;
+          return e;
+        }
 
-const fmt = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        const fmt = (d) =>
+          new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-let allEvents = [];
+        const searchInput = document.getElementById('search');
+        const formatSelect = document.getElementById('format');
+        const box = document.getElementById('event-cards');
+        const prevBtn = document.getElementById('prev');
+        const nextBtn = document.getElementById('next');
+        const pageInfo = document.getElementById('page-info');
 
-function render() {
-  const q = document.getElementById('search').value.trim().toLowerCase();
-  const format = document.getElementById('format').value;
-  const box = document.getElementById('event-cards');
-  box.replaceChildren();
+        let page = 0;
 
-  const shown = allEvents.filter(
-    (ev) =>
-      (!format || ev.format === format) &&
-      (!q || `${ev.title} ${ev.host_name}`.toLowerCase().includes(q))
-  );
+        function renderCards(events) {
+          box.replaceChildren();
 
-  if (shown.length === 0) {
-    box.append(el('p', null, 'No events match your filters.'));
-    return;
-  }
+          if (events.length === 0) {
+            box.append(el('p', null, 'No events match your filters.'));
+            return;
+          }
 
-  for (const ev of shown) {
-    const card = el('div', 'card');
+          for (const ev of events) {
+            const card = el('div', 'card');
 
-    const meta = el('div', 'meta');
-    meta.append(
-      el('span', `pill ${ev.format}`, ev.format),
-      el('span', 'mono', `${fmt(ev.starts_at)} – ${fmt(ev.ends_at)}`)
-    );
+            const meta = el('div', 'meta');
+            meta.append(
+              el('span', `pill ${ev.format}`, ev.format),
+              el('span', 'mono', `${fmt(ev.starts_at)} – ${fmt(ev.ends_at)}`)
+            );
 
-    const register = el('a', 'btn sm', 'Register team');
-    register.href = '/pages/dashboard.html';
+            const register = el('a', 'btn sm', 'Register team');
+            register.href = '/pages/dashboard.html';
 
-    card.append(meta, el('h3', null, ev.title), el('p', null, `Hosted by ${ev.host_name}`), register);
+            card.append(meta, el('h3', null, ev.title), el('p', null, `Hosted by ${ev.host_name}`), register);
 
-    if (ev.official_url) {
-      const official = el('a', 'btn ghost sm', 'Official page');
-      official.href = ev.official_url;
-      official.target = '_blank';
-      official.rel = 'noopener';
-      card.append(official);
-    }
+            if (ev.official_url) {
+              const official = el('a', 'btn ghost sm', 'Official page');
+              official.href = ev.official_url;
+              official.target = '_blank';
+              official.rel = 'noopener';
+              card.append(official);
+            }
 
-    box.append(card);
-  }
-}
+            box.append(card);
+          }
+        }
 
-async function loadEvents() {
-  const res = await fetch('/api/events');
-  allEvents = await res.json();
-  render();
-}
+        async function loadEvents() {
+          box.replaceChildren(el('p', null, 'Loading events…'));
 
-document.getElementById('search').addEventListener('input', render);
-document.getElementById('format').addEventListener('change', render);
-loadEvents();
-</script>
+          const params = new URLSearchParams({
+            q: searchInput.value.trim(),
+            format: formatSelect.value,
+            page: String(page),
+          });
+
+          try {
+            const res = await fetch(`/api/events?${params}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            page = data.page;
+            renderCards(data.events);
+            prevBtn.disabled = !data.hasPrev;
+            nextBtn.disabled = !data.hasNext;
+            pageInfo.textContent = data.totalPages ? `Page ${data.page + 1} / ${data.totalPages}` : '';
+          } catch (err) {
+            console.error(err);
+            box.replaceChildren(el('p', null, 'Could not load events. Try again later.'));
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            pageInfo.textContent = '';
+          }
+        }
+
+        prevBtn.addEventListener('click', () => {
+          page -= 1;
+          loadEvents();
+        });
+        nextBtn.addEventListener('click', () => {
+          page += 1;
+          loadEvents();
+        });
+
+        let timer;
+        searchInput.addEventListener('input', () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            page = 0;
+            loadEvents();
+          }, 250);
+        });
+        formatSelect.addEventListener('change', () => {
+          page = 0;
+          loadEvents();
+        });
+
+        loadEvents();
+      })();
+    </script>
   </body>
 </html>
