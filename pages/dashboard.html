@@ -179,7 +179,7 @@
       async function loadDashboard() {
         const res = await fetch('/api/auth/me');
         if(!res.ok){
-          window.location.href = 'pages/login.html';
+          window.location.href = '/pages/login.html';
           return;
         }
 

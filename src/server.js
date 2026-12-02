@@ -8,6 +8,10 @@ import session from 'express-session';
 import authRoutes from './routes/auth.js';
 import eventsRouter from './routes/events.js';
 
+import searchRoutes from './routes/search.js';
+import {loadTries} from './structures/TrieStore.js';
+
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
@@ -19,7 +23,10 @@ app.use(session({
   saveUninitialized: false,
   cookie: {httpOnly: true}
 }));
+
+
 app.use('/api/auth', authRoutes);
+app.use('/api/search', searchRoutes);
 // app.use('/api/events', require('./routes/events'));
 app.use('/api/events', eventsRouter);
 // "/" → index.html, "/events.html", etc.
@@ -57,4 +64,5 @@ app.get('/api/events', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+await loadTries();
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
