@@ -33,8 +33,12 @@ router.post('/register', async(req, res) => {
 router.post('/login', async (req, res) => {
     const{email, password} = req.body;
     try{
-        //fin user with this email, result.rows is a list of matching rows
-        const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+        //find user by email OR username (the login form accepts both), result.rows is a list of matching rows
+        //ORDER BY: if one user's username equals another user's email, the email match wins
+        const result = await pool.query(
+            'SELECT * FROM users WHERE email = $1 OR username = $1 ORDER BY (email = $1) DESC LIMIT 1',
+            [email]
+        );
         const user = result.rows[0]; //first match or undefined if no match at all
         //we hash what the user typed as password and compare it with the saved hash
         //user && makes sure that we only compare if the user exists

@@ -52,12 +52,14 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify(body)
         });
-        const data = await res.json();
+        // a server error may come back as HTML, not JSON, so don't let parsing break the form
+        let data = {};
+        try { data = await res.json(); } catch {}
 
         if(res.ok){
           window.location.href = '/';
         } else{
-          document.getElementById('message').textContent = data.error;
+          document.getElementById('message').textContent = data.error || `Server error (${res.status})`;
         }
       });
     </script>
