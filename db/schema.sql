@@ -76,7 +76,6 @@ CREATE TABLE IF NOT EXISTS team_requests(
 
 CREATE UNIQUE INDEX uq_team_requests_pending
     ON team_requests (team_id, sender_id, receiver_id) WHERE req_status = 'pending';
--
 
 
 CREATE TABLE IF NOT EXISTS event_registrations(
