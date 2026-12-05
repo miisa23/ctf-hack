@@ -449,6 +449,14 @@ td {
   padding: 12px 14px;
   font-size: 14px;
 }
+[hidden] {
+  display: none !important;
+}
+
+.item button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 /* media */
 @media (max-width: 900px) {
   .hero.split .wrap,

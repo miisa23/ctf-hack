@@ -4,12 +4,17 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { pool } from './db.js';
 
+
 import session from 'express-session';
 import authRoutes from './routes/auth.js';
 import eventsRouter from './routes/events.js';
+import registrationRoutes from './routes/registration_t.js';
 
 import searchRoutes from './routes/search.js';
 import {loadTries} from './structures/TrieStore.js';
+import teamsRoutes from './routes/teams_t.js';
+import requestsRoutes from './routes/requests_t.js';
+import meRoutes from './routes/me_t.js';
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,15 +38,17 @@ app.use(session({
 
 app.use('/api/auth', authRoutes);
 app.use('/api/search', searchRoutes);
-// app.use('/api/events', require('./routes/events'));
 app.use('/api/events', eventsRouter);
-// "/" → index.html, "/events.html", etc.
 app.use(express.static(path.join(__dirname, '../pages')));
+app.use('/api/events', registrationRoutes);
+app.use('/api/events', eventsRouter);
+app.use('/api/teams', teamsRoutes);
+app.use('/api/requests', requestsRoutes);
+app.use('/api/me', meRoutes);
+
 
 app.use('/scripts', express.static(path.join(__dirname, '../scripts')));
-// "/pages/events.html" (tes liens HTML actuels)
 app.use('/pages', express.static(path.join(__dirname, '../pages')));
-// "/styles/index.css"
 app.use('/styles', express.static(path.join(__dirname, '../styles')));
 
 app.get('/api/health', async (req, res) => {

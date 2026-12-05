@@ -18,7 +18,12 @@
           <a href="/pages/events.html" class="on">Events</a
           ><a href="/pages/users.html">Players</a
           ><a href="/pages/leaderboard.html">Leaderboard</a
-          ><a id="nav-dashboard" href="/pages/dashboard.html" style="display: none;">My dashboard</a>
+          ><a
+            id="nav-dashboard"
+            href="/pages/dashboard.html"
+            style="display: none"
+            >My dashboard</a
+          >
         </div>
         <div id="nav-auth" class="nb">
           <a class="btn ghost sm" href="/pages/login.html">Log in</a
@@ -31,14 +36,16 @@
         <h1>Upcoming events</h1>
         <p class="lead">Only admin-approved events appear here.</p>
         <div class="cta">
-          <a class="btn fill sm" href="/pages/dashboard.html#submit">Submit an event</a>
+          <a class="btn fill sm" href="/pages/dashboard.html#submit"
+            >Submit an event</a
+          >
         </div>
       </div>
     </header>
     <section>
       <div class="wrap">
         <div class="filters">
-          <input type="search" id="search" placeholder="Search events"/>
+          <input type="search" id="search" placeholder="Search events" />
           <select id="format">
             <option value="">All formats</option>
             <option value="jeopardy">jeopardy</option>
@@ -49,10 +56,26 @@
         <div class="cards" id="event-cards"></div>
 
         <!-- The arrows: previous / next page -->
-             <div class="pagination">
-          <button id="prev" class="btn ghost sm" type="button" aria-label="Previous page" disabled>&larr;</button>
+        <div class="pagination">
+          <button
+            id="prev"
+            class="btn ghost sm"
+            type="button"
+            aria-label="Previous page"
+            disabled
+          >
+            &larr;
+          </button>
           <span id="page-info" class="mono"></span>
-          <button id="next" class="btn ghost sm" type="button" aria-label="Next page" disabled>&rarr;</button>
+          <button
+            id="next"
+            class="btn ghost sm"
+            type="button"
+            aria-label="Next page"
+            disabled
+          >
+            &rarr;
+          </button>
         </div>
       </div>
     </section>
@@ -62,8 +85,54 @@
         ><span>Node.js · Express · PostgreSQL</span>
       </div>
     </footer>
+    <div class="modal-overlay" id="team-modal" hidden>
+      <div class="modal">
+        <button
+          type="button"
+          class="modal-close"
+          id="team-modal-close"
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <h2>Register your team</h2>
+
+        <!-- Étape 1 : nom de la team -->
+        <form id="team-form">
+          <p class="sub">Enter your team name.</p>
+          <div class="field">
+            <label for="team-name">Team name</label>
+            <input type="text" id="team-name" name="teamName" required />
+          </div>
+          <p id="team-msg" class="sub msg" hidden></p>
+          <button type="submit" class="btn fill block">Continue</button>
+          <button type="button" class="btn ghost block" id="team-create" hidden>
+            Create this team
+          </button>
+          <button
+            type="button"
+            class="btn ghost block"
+            id="team-request"
+            hidden
+          >
+            Send request to captain
+          </button>
+        </form>
+
+        <!-- Étape 2 : choisir les joueurs (le subset) -->
+        <form id="members-form" hidden>
+          <p class="sub" id="members-sub"></p>
+          <div id="members-list" class="members-list"></div>
+          <p id="members-msg" class="sub msg" hidden></p>
+          <button type="submit" class="btn fill block">Register team</button>
+          <button type="button" class="btn ghost block" id="members-back">
+            Back
+          </button>
+        </form>
+      </div>
+    </div>
     <script src="/scripts/auth-ui.js"></script>
-        <script>
+    <script>
       (function () {
         function el(tag, className, text) {
           const e = document.createElement(tag);
@@ -73,14 +142,89 @@
         }
 
         const fmt = (d) =>
-          new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+          new Date(d).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          });
 
-        const searchInput = document.getElementById('search');
-        const formatSelect = document.getElementById('format');
-        const box = document.getElementById('event-cards');
-        const prevBtn = document.getElementById('prev');
-        const nextBtn = document.getElementById('next');
-        const pageInfo = document.getElementById('page-info');
+        const searchInput = document.getElementById("search");
+        const formatSelect = document.getElementById("format");
+        const box = document.getElementById("event-cards");
+        const prevBtn = document.getElementById("prev");
+        const nextBtn = document.getElementById("next");
+        const pageInfo = document.getElementById("page-info");
+        const modal = document.getElementById("team-modal");
+        const modalClose = document.getElementById("team-modal-close");
+
+        const teamForm = document.getElementById("team-form");
+        const teamInput = document.getElementById("team-name");
+        const teamMsg = document.getElementById("team-msg");
+        const membersForm = document.getElementById("members-form");
+        const membersSub = document.getElementById("members-sub");
+        const membersList = document.getElementById("members-list");
+        const membersMsg = document.getElementById("members-msg");
+        const membersBack = document.getElementById("members-back");
+        const createBtn = document.getElementById("team-create");
+        const requestBtn = document.getElementById("team-request");
+
+        let currentEventId = null; // l'event dont on a cliqué "Register team"
+        let currentTeamId = null;
+        let currentMax = 0;
+
+        function setMsg(node, text) {
+          node.textContent = text;
+          node.hidden = !text;
+        }
+
+        function resetModal() {
+          teamForm.reset();
+          teamForm.hidden = false;
+          membersForm.hidden = true;
+          setMsg(teamMsg, "");
+          setMsg(membersMsg, "");
+          membersList.replaceChildren();
+          createBtn.hidden = true;
+          requestBtn.hidden = true;
+          currentTeamId = null;
+        }
+
+        async function postJson(url, body) {
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            });
+            return await res.json();
+          } catch (err) {
+            console.error(err);
+            return {
+              status: "error",
+              message: "Something went wrong. Try again.",
+            };
+          }
+        }
+
+        function renderMembers(members) {
+          membersList.replaceChildren();
+          for (const m of members) {
+            const label = el("label", "member");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = String(m.id);
+            cb.disabled = m.busy;
+            label.append(
+              cb,
+              el(
+                "span",
+                null,
+                m.busy ? `${m.username} (already in another team)` : m.username,
+              ),
+            );
+            membersList.append(label);
+          }
+        }
 
         let page = 0;
 
@@ -88,38 +232,53 @@
           box.replaceChildren();
 
           if (events.length === 0) {
-            box.append(el('p', null, 'No events match your filters.'));
+            box.append(el("p", null, "No events match your filters."));
             return;
           }
 
           for (const ev of events) {
-            const card = el('div', 'card');
+            const card = el("div", "card");
 
-            const meta = el('div', 'meta');
+            const meta = el("div", "meta");
             meta.append(
-              el('span', `pill ${ev.format}`, ev.format),
-              el('span', 'mono', `${fmt(ev.starts_at)} – ${fmt(ev.ends_at)}`)
+              el("span", `pill ${ev.format}`, ev.format),
+              el("span", "mono", `${fmt(ev.starts_at)} – ${fmt(ev.ends_at)}`),
             );
 
-            const register = el('a', 'btn sm', 'Register team');
-            register.href = '/pages/dashboard.html';
+            const register = el("button", "btn sm", "Register team");
+            register.type = "button";
+            register.addEventListener("click", () => {
+              currentEventId = ev.id;
+              resetModal();
+              modal.hidden = false;
+            });
 
-            card.append(meta, el('h3', null, ev.title), el('p', null, `Hosted by ${ev.host_name}`), register);
+            card.append(
+              meta,
+              el("h3", null, ev.title),
+              el("p", null, `Hosted by ${ev.host_name}`),
+              register,
+            );
 
             if (ev.official_url) {
-              const official = el('a', 'btn ghost sm', 'Official page');
+              const official = el("a", "btn ghost sm", "Official page");
               official.href = ev.official_url;
-              official.target = '_blank';
-              official.rel = 'noopener';
+              official.target = "_blank";
+              official.rel = "noopener";
               card.append(official);
             }
 
             box.append(card);
           }
         }
-
+        modalClose.addEventListener("click", () => {
+          modal.hidden = true;
+        });
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.hidden = true;
+        });
         async function loadEvents() {
-          box.replaceChildren(el('p', null, 'Loading events…'));
+          box.replaceChildren(el("p", null, "Loading events…"));
 
           const params = new URLSearchParams({
             q: searchInput.value.trim(),
@@ -136,38 +295,148 @@
             renderCards(data.events);
             prevBtn.disabled = !data.hasPrev;
             nextBtn.disabled = !data.hasNext;
-            pageInfo.textContent = data.totalPages ? `Page ${data.page + 1} / ${data.totalPages}` : '';
+            pageInfo.textContent = data.totalPages
+              ? `Page ${data.page + 1} / ${data.totalPages}`
+              : "";
           } catch (err) {
             console.error(err);
-            box.replaceChildren(el('p', null, 'Could not load events. Try again later.'));
+            box.replaceChildren(
+              el("p", null, "Could not load events. Try again later."),
+            );
             prevBtn.disabled = true;
             nextBtn.disabled = true;
-            pageInfo.textContent = '';
+            pageInfo.textContent = "";
           }
         }
 
-        prevBtn.addEventListener('click', () => {
+        prevBtn.addEventListener("click", () => {
           page -= 1;
           loadEvents();
         });
-        nextBtn.addEventListener('click', () => {
+        nextBtn.addEventListener("click", () => {
           page += 1;
           loadEvents();
         });
 
         let timer;
-        searchInput.addEventListener('input', () => {
+        searchInput.addEventListener("input", () => {
           clearTimeout(timer);
           timer = setTimeout(() => {
             page = 0;
             loadEvents();
           }, 250);
         });
-        formatSelect.addEventListener('change', () => {
+        formatSelect.addEventListener("change", () => {
           page = 0;
           loadEvents();
         });
 
+        // Étape 1 : bouton Continue
+        teamForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          createBtn.hidden = true;
+          requestBtn.hidden = true;
+          currentTeamId = null;
+          createBtn.hidden = true;
+
+          const data = await postJson(
+            `/api/events/${currentEventId}/register/check`,
+            {
+              teamName: teamInput.value.trim(),
+            },
+          );
+          if (data.status === "not_found") {
+            setMsg(
+              teamMsg,
+              "This team doesn't exist. Do you want to create it?",
+            );
+            createBtn.hidden = false;
+            return;
+          }
+          if (data.status === "not_member") {
+            currentTeamId = data.teamId;
+            setMsg(
+              teamMsg,
+              `You are not a member of "${data.teamName}". You can ask its captain to let you in.`,
+            );
+            requestBtn.hidden = false;
+            return;
+          }
+          if (data.status !== "ok") return setMsg(teamMsg, data.message);
+
+          currentTeamId = data.teamId;
+          currentMax = data.maxTeamSize;
+          membersSub.textContent = `${data.teamName}: select who plays in this event.`;
+          renderMembers(data.members);
+          updateLeft();
+          teamForm.hidden = true;
+          membersForm.hidden = false;
+        });
+
+        // Limite le nombre de cases cochées
+        membersList.addEventListener("change", (e) => {
+          const checked = membersList.querySelectorAll("input:checked");
+          if (checked.length > currentMax) {
+            e.target.checked = false;
+            setMsg(membersMsg, `Max ${currentMax} players for this event.`);
+          } else {
+            setMsg(membersMsg, "");
+          }
+        });
+
+        membersBack.addEventListener("click", () => {
+          membersForm.hidden = true;
+          teamForm.hidden = false;
+        });
+
+        // Étape 2 : bouton Register team
+        membersForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const userIds = [
+            ...membersList.querySelectorAll("input:checked"),
+          ].map((c) => Number(c.value));
+          if (userIds.length === 0)
+            return setMsg(membersMsg, "Select at least one player.");
+
+          const data = await postJson(
+            `/api/events/${currentEventId}/register`,
+            {
+              teamId: currentTeamId,
+              userIds,
+            },
+          );
+          if (data.status !== "ok") return setMsg(membersMsg, data.message);
+
+          setMsg(membersMsg, "Team registered!");
+          setTimeout(() => {
+            modal.hidden = true;
+          }, 1200);
+        });
+
+        createBtn.addEventListener("click", async () => {
+          const data = await postJson("/api/teams", {
+            teamName: teamInput.value.trim(),
+          });
+          if (data.status !== "created") return setMsg(teamMsg, data.message);
+
+          createBtn.hidden = true;
+          teamForm.requestSubmit(); // relance le "Continue" : la team existe maintenant
+        });
+
+        requestBtn.addEventListener("click", async () => {
+          if (!currentTeamId) return;
+          const data = await postJson(
+            `/api/teams/${currentTeamId}/requests`,
+            {},
+          );
+          if (data.status !== "sent") return setMsg(teamMsg, data.message);
+
+          requestBtn.hidden = true;
+          setMsg(
+            teamMsg,
+            `Request sent! The captain of "${data.teamName}" will review it.`,
+          );
+        });
         loadEvents();
       })();
     </script>

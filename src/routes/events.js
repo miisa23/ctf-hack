@@ -1,7 +1,6 @@
 import express from 'express';
 import { pool } from '../db.js';// copie ici la MÊME ligne d'import de la db que dans auth.js
 import { buildEventList, getPage } from '../eventsPager.js';
-
 const router = express.Router();
 
 const PAGE_SIZE = 6; //  max events per page

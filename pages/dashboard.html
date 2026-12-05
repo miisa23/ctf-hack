@@ -16,13 +16,18 @@
         <a class="logo" href="/pages/index.html">ctf<b>-</b>hack</a>
         <div class="me">
           <div class="av" id="me-avatar">NU</div>
-          <div><b id="me-name">null_ptr</b><br /><span class="mono">player</span></div>
+          <div>
+            <b id="me-name">null_ptr</b><br /><span class="mono">player</span>
+          </div>
         </div>
         <a class="on" href="/pages/dashboard.html">Profile</a
         ><a href="/pages/dashboard.html#teams">My teams</a
-        ><a href="/pages/dashboard.html#requests">Requests <span class="badge">3</span></a
-        ><a href="/pages/events.html">Events</a><a href="/pages/users.html">Find players</a
-        ><a href="/pages/dashboard.html#submit">Submit event</a><a id="logout-btn" href="#">Log out</a>
+        ><a href="/pages/dashboard.html#requests"
+          >Requests <span class="badge" id="badge-requests" hidden>0</span></a
+        ><a href="/pages/events.html">Events</a
+        ><a href="/pages/users.html">Find players</a
+        ><a href="/pages/dashboard.html#submit">Submit event</a
+        ><a id="logout-btn" href="#">Log out</a>
       </aside>
       <div class="main">
         <div class="top">
@@ -33,10 +38,16 @@
           >
         </div>
         <div class="tiles">
-          <div class="tile"><b>2</b><span>teams</span></div>
-          <div class="tile m"><b>3</b><span>pending requests</span></div>
-          <div class="tile g"><b>1</b><span>events registered</span></div>
-          <div class="tile p"><b>6</b><span>specialties</span></div>
+          <div class="tile"><b id="tile-teams">0</b><span>teams</span></div>
+          <div class="tile m">
+            <b id="tile-requests">0</b><span>pending requests</span>
+          </div>
+          <div class="tile g">
+            <b id="tile-events">0</b><span>events registered</span>
+          </div>
+          <div class="tile p">
+            <b id="tile-upcoming">0</b><span>upcoming events</span>
+          </div>
         </div>
         <div class="duo">
           <div class="panel">
@@ -44,11 +55,12 @@
             <form onsubmit="return false;">
               <div class="two">
                 <div class="field">
-                  <label>Username</label><input id="profile-username" value="null_ptr" />
+                  <label>Username</label
+                  ><input id="profile-username" value="null_ptr" />
                 </div>
                 <div class="field">
-                  <label>Country</label
-                  > <input required placeholder="e.g., CA" /> 
+                  <label>Country</label>
+                  <input required placeholder="e.g., CA" />
                 </div>
               </div>
               <div class="field">
@@ -78,39 +90,8 @@
             </form>
           </div>
           <div class="panel" id="requests">
-            <h3>Grouping requests</h3>
-            <div class="list">
-              <div class="item">
-                <span
-                  ><b>cipher_cats</b><br /><span class="mono"
-                    >temporary · CyberHack 2026</span
-                  ></span
-                ><span class="act"
-                  ><a class="btn fill sm" href="#">Accept</a
-                  ><a class="btn red sm" href="#">Reject</a></span
-                >
-              </div>
-              <div class="item">
-                <span
-                  ><b>stack_smashers</b><br /><span class="mono"
-                    >permanent</span
-                  ></span
-                ><span class="act"
-                  ><a class="btn fill sm" href="#">Accept</a
-                  ><a class="btn red sm" href="#">Reject</a></span
-                >
-              </div>
-              <div class="item">
-                <span
-                  ><b>geo_guessers</b><br /><span class="mono"
-                    >temporary · Bushbash Open</span
-                  ></span
-                ><span class="act"
-                  ><a class="btn fill sm" href="#">Accept</a
-                  ><a class="btn red sm" href="#">Reject</a></span
-                >
-              </div>
-            </div>
+            <h3>Requests</h3>
+            <div class="list" id="requests-list"></div>
           </div>
         </div>
         <div class="panel" id="teams">
@@ -139,7 +120,9 @@
                 <td>CyberHack 2026</td>
                 <td>cipher_cat</td>
                 <td>2</td>
-                <td><a class="btn sm" href="/pages/events.html">Register</a></td>
+                <td>
+                  <a class="btn sm" href="/pages/events.html">Register</a>
+                </td>
               </tr>
             </table>
           </div>
@@ -176,25 +159,143 @@
       </div>
     </div>
     <script>
+      function el(tag, className, text) {
+        const e = document.createElement(tag);
+        if (className) e.className = className;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      async function getJson(url) {
+        const res = await fetch(url);
+        if (res.status === 401) {
+          window.location.href = "/pages/login.html";
+          return null;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      async function postAction(url) {
+        try {
+          const res = await fetch(url, { method: "POST" });
+          return await res.json();
+        } catch (err) {
+          console.error(err);
+          return {
+            status: "error",
+            message: "Something went wrong. Try again.",
+          };
+        }
+      }
+
+      // --- le profil (déjà existant) ---
       async function loadDashboard() {
-        const res = await fetch('/api/auth/me');
-        if(!res.ok){
-          window.location.href = '/pages/login.html';
+        const res = await fetch("/api/auth/me");
+        if (!res.ok) {
+          window.location.href = "/pages/login.html";
           return;
         }
 
         const user = await res.json();
-        document.getElementById('me-name').textContent = user.username;
-        document.getElementById('me-avatar').textContent = user.username.slice(0, 2).toUpperCase();
-        document.getElementById('profile-username').value = user.username;
+        document.getElementById("me-name").textContent = user.username;
+        document.getElementById("me-avatar").textContent = user.username
+          .slice(0, 2)
+          .toUpperCase();
+        document.getElementById("profile-username").value = user.username;
       }
-      loadDashboard();
 
-      document.getElementById('logout-btn').addEventListener('click', async(e) => {
-        e.preventDefault();
-        await fetch('/api/auth/logout', {method: 'POST'});
-        window.location.href = '/pages/login.html';
-      });
+      // --- le panneau Requests ---
+      function renderRequests(requests) {
+        const list = document.getElementById("requests-list");
+        list.replaceChildren();
+
+        if (requests.length === 0) {
+          list.append(el("p", "hint", "No pending requests."));
+          return;
+        }
+
+        for (const r of requests) {
+          const item = el("div", "item");
+
+          const title =
+            r.kind === "join_request"
+              ? `${r.fromName} wants to join ${r.teamName}`
+              : `${r.fromName} invites you to ${r.teamName}`;
+          const info = el("span");
+          info.append(
+            el("b", null, title),
+            document.createElement("br"),
+            el("span", "mono", r.message || ""),
+          );
+
+          const accept = el("button", "btn fill sm", "Accept");
+          const reject = el("button", "btn red sm", "Reject");
+          accept.type = "button";
+          reject.type = "button";
+
+          for (const [btn, action] of [
+            [accept, "accept"],
+            [reject, "reject"],
+          ]) {
+            btn.addEventListener("click", async () => {
+              accept.disabled = true;
+              reject.disabled = true;
+              const data = await postAction(
+                `/api/requests/${r.requestId}/${action}`,
+              );
+              if (data.status === "accepted" || data.status === "rejected") {
+                refresh();
+              } else {
+                info.append(el("span", "hint", ` ${data.message}`));
+              }
+            });
+          }
+
+          const act = el("span", "act");
+          act.append(accept, reject);
+          item.append(info, act);
+          list.append(item);
+        }
+      }
+
+      // --- les cartes + le badge + les requests ---
+      async function refresh() {
+        try {
+          const [dash, incoming] = await Promise.all([
+            getJson("/api/me/dashboard"),
+            getJson("/api/requests/incoming"),
+          ]);
+          if (!dash || !incoming) return;
+
+          document.getElementById("tile-teams").textContent = dash.teams.length;
+          document.getElementById("tile-requests").textContent =
+            dash.pendingRequests;
+          document.getElementById("tile-events").textContent =
+            dash.events.length;
+          document.getElementById("tile-upcoming").textContent =
+            dash.events.filter((e) => e.status !== "finished").length;
+
+          const badge = document.getElementById("badge-requests");
+          badge.textContent = dash.pendingRequests;
+          badge.hidden = dash.pendingRequests === 0;
+
+          renderRequests(incoming.requests);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      loadDashboard();
+      refresh();
+
+      document
+        .getElementById("logout-btn")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+          await fetch("/api/auth/logout", { method: "POST" });
+          window.location.href = "/pages/login.html";
+        });
     </script>
   </body>
 </html>
