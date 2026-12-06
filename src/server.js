@@ -9,6 +9,7 @@ import session from 'express-session';
 import authRoutes from './routes/auth.js';
 import eventsRouter from './routes/events.js';
 import registrationRoutes from './routes/registration_t.js';
+import leaderboardRoutes from './routes/leaderboard_t.js';
 
 import searchRoutes from './routes/search.js';
 import {loadTries} from './structures/TrieStore.js';
@@ -45,6 +46,7 @@ app.use('/api/events', eventsRouter);
 app.use('/api/teams', teamsRoutes);
 app.use('/api/requests', requestsRoutes);
 app.use('/api/me', meRoutes);
+app.use('/api/leaderboard', leaderboardRoutes);
 
 
 app.use('/scripts', express.static(path.join(__dirname, '../scripts')));

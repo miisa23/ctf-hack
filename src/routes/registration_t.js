@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireLogin } from '../middleware/requireLogin.js';
-import { RegError, checkRegistration, registerTeam } from '../services/registration_t.js';
+import { RegError, checkRegistration, registerTeam, listEventTeams, eventsSummary } from '../services/registration_t.js';
 
 const router = Router();
 
@@ -46,6 +46,27 @@ router.post('/:eventId/register', requireLogin, async (req, res) => {
     }
 
     res.json(await registerTeam(eventId, teamId, userIds, req.userId));
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+// GET /api/events/:eventId/teams   (publique, sans login)
+router.get('/:eventId/teams', async (req, res) => {
+  try {
+    res.json(await listEventTeams(parseEventId(req)));
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+// GET /api/events/summary?ids=9,10,11   (publique)
+router.get('/summary', async (req, res) => {
+  try {
+    const ids = String(req.query.ids || '')
+      .split(',')
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .slice(0, 50);
+    res.json(await eventsSummary(ids));
   } catch (err) {
     sendError(res, err);
   }

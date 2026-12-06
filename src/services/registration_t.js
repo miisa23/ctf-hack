@@ -184,3 +184,73 @@ export async function registerTeam(eventId, teamId, userIds, userId) {
     client.release();
   }
 }
+// Teams inscrites à un event, avec leurs joueurs (public)
+export async function listEventTeams(eventId) {
+  const ev = await pool.query(
+    `SELECT id, title, max_teams, max_team_size, approval_status
+       FROM events WHERE id = $1`,
+    [eventId]
+  );
+  if (ev.rowCount === 0 || ev.rows[0].approval_status !== 'approved') {
+    throw new RegError('event_not_found', 'Event not found.', 404);
+  }
+  const event = ev.rows[0];
+
+  const { rows } = await pool.query(
+    `SELECT er.reg_id, er.registered_at, t.id AS team_id, t.team_name,
+            u.id AS user_id, u.username
+       FROM event_registrations er
+       JOIN teams t ON t.id = er.team_id
+       LEFT JOIN event_team_members etm ON etm.reg_id = er.reg_id
+       LEFT JOIN users u ON u.id = etm.user_id
+      WHERE er.event_id = $1
+      ORDER BY er.registered_at, er.reg_id, u.username`,
+    [eventId]
+  );
+
+  // une row par joueur -> on regroupe par team locale
+  const byReg = new Map();
+  for (const r of rows) {
+    if (!byReg.has(r.reg_id)) {
+      byReg.set(r.reg_id, {
+        regId: r.reg_id,
+        teamId: r.team_id,
+        name: r.team_name,
+        registeredAt: r.registered_at,
+        players: [],
+      });
+    }
+    if (r.user_id) byReg.get(r.reg_id).players.push({ id: r.user_id, username: r.username });
+  }
+  const teams = [...byReg.values()];
+
+  return {
+    event: {
+      id: event.id,
+      title: event.title,
+      maxTeams: event.max_teams,
+      maxTeamSize: event.max_team_size,
+    },
+    teamsCount: teams.length,
+    spotsLeft: Math.max(0, event.max_teams - teams.length),
+    teams,
+  };
+}
+// Résumé de capacité pour plusieurs events d'un coup (public)
+export async function eventsSummary(ids) {
+  if (ids.length === 0) return {};
+
+  const { rows } = await pool.query(
+    `SELECT e.id, e.max_teams, e.max_team_size,
+            (SELECT COUNT(*)::int FROM event_registrations er WHERE er.event_id = e.id) AS teams
+       FROM events e
+      WHERE e.id = ANY($1::int[]) AND e.approval_status = 'approved'`,
+    [ids]
+  );
+
+  const out = {};
+  for (const r of rows) {
+    out[r.id] = { teams: r.teams, maxTeams: r.max_teams, maxTeamSize: r.max_team_size };
+  }
+  return out;
+}

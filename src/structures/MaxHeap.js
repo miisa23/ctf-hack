@@ -127,18 +127,3 @@ export class MaxHeap {
 
 export default MaxHeap;
 
-import MaxHeap from './structures/MaxHeap.js';
-
-const h = new MaxHeap();
-h.push(5).push(1).push(9);
-h.peek();  // 9
-h.pop();   // 9
-h.pop();   // 5
-
-// With objects (e.g. a leaderboard by score):
-const board = new MaxHeap((a, b) => a.score - b.score);
-board.push({ name: 'alice', score: 50 }).push({ name: 'bob', score: 80 });
-board.pop().name; // 'bob'
-
-// Build from an existing array in O(n):
-const h2 = MaxHeap.from([3, 8, 2, 7]);

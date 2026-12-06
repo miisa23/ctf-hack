@@ -122,6 +122,7 @@
         <!-- Étape 2 : choisir les joueurs (le subset) -->
         <form id="members-form" hidden>
           <p class="sub" id="members-sub"></p>
+          <p class="spots" id="members-left"></p>
           <div id="members-list" class="members-list"></div>
           <p id="members-msg" class="sub msg" hidden></p>
           <button type="submit" class="btn fill block">Register team</button>
@@ -129,6 +130,22 @@
             Back
           </button>
         </form>
+      </div>
+    </div>
+    <div class="modal-overlay" id="roster-modal" hidden>
+      <!-- ------ -->
+      <div class="modal">
+        <button
+          type="button"
+          class="modal-close"
+          id="roster-close"
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <h2 id="roster-title">Teams</h2>
+        <p class="sub" id="roster-sub"></p>
+        <div id="roster-list" class="roster-list"></div>
       </div>
     </div>
     <script src="/scripts/auth-ui.js"></script>
@@ -167,6 +184,57 @@
         const membersBack = document.getElementById("members-back");
         const createBtn = document.getElementById("team-create");
         const requestBtn = document.getElementById("team-request");
+        const rosterModal = document.getElementById("roster-modal");
+        const rosterClose = document.getElementById("roster-close");
+        const rosterTitle = document.getElementById("roster-title");
+        const rosterSub = document.getElementById("roster-sub");
+        const rosterList = document.getElementById("roster-list");
+        const membersLeft = document.getElementById("members-left");
+        const cardParts = new Map(); // id de l'event -> { cap, register }
+        async function openRoster(ev) {
+          rosterTitle.textContent = ev.title;
+          rosterSub.textContent = "Loading…";
+          rosterList.replaceChildren();
+          rosterModal.hidden = false;
+
+          try {
+            const res = await fetch(`/api/events/${ev.id}/teams`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            rosterSub.textContent =
+              `${data.teamsCount} / ${data.event.maxTeams} teams · ` +
+              `${data.spotsLeft} spot(s) left · up to ${data.event.maxTeamSize} players per team`;
+
+            if (data.teams.length === 0) {
+              rosterList.append(el("p", "hint", "No team registered yet."));
+              return;
+            }
+
+            for (const t of data.teams) {
+              const box = el("div", "roster-team");
+              box.append(el("b", null, t.name));
+
+              const players = el("div", "roster-players");
+              for (const p of t.players)
+                players.append(el("span", "roster-player", p.username));
+              box.append(players);
+
+              rosterList.append(box);
+            }
+          } catch (err) {
+            console.error(err);
+            rosterSub.textContent =
+              "Could not load the teams. Try again later.";
+          }
+        }
+
+        rosterClose.addEventListener("click", () => {
+          rosterModal.hidden = true;
+        });
+        rosterModal.addEventListener("click", (e) => {
+          if (e.target === rosterModal) rosterModal.hidden = true;
+        });
 
         let currentEventId = null; // l'event dont on a cliqué "Register team"
         let currentTeamId = null;
@@ -175,6 +243,10 @@
         function setMsg(node, text) {
           node.textContent = text;
           node.hidden = !text;
+        }
+        function updateLeft() {
+          const n = membersList.querySelectorAll("input:checked").length;
+          membersLeft.textContent = `Spots left in your team: ${currentMax - n} / ${currentMax}`;
         }
 
         function resetModal() {
@@ -230,6 +302,7 @@
 
         function renderCards(events) {
           box.replaceChildren();
+          cardParts.clear();
 
           if (events.length === 0) {
             box.append(el("p", null, "No events match your filters."));
@@ -246,6 +319,11 @@
             );
 
             const register = el("button", "btn sm", "Register team");
+            const roster = el("button", "btn ghost sm", "View teams");
+            const cap = el("p", "mono", "");
+            cardParts.set(ev.id, { cap, register });
+            roster.type = "button";
+            roster.addEventListener("click", () => openRoster(ev));
             register.type = "button";
             register.addEventListener("click", () => {
               currentEventId = ev.id;
@@ -257,7 +335,9 @@
               meta,
               el("h3", null, ev.title),
               el("p", null, `Hosted by ${ev.host_name}`),
+              cap,
               register,
+              roster,
             );
 
             if (ev.official_url) {
@@ -293,6 +373,63 @@
 
             page = data.page;
             renderCards(data.events);
+            prevBtn.disabled = !data.hasPrev;
+            nextBtn.disabled = !data.hasNext;
+            pageInfo.textContent = data.totalPages
+              ? `Page ${data.page + 1} / ${data.totalPages}`
+              : "";
+          } catch (err) {
+            console.error(err);
+            box.replaceChildren(
+              el("p", null, "Could not load events. Try again later."),
+            );
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            pageInfo.textContent = "";
+          }
+        }
+        async function loadCapacity(events) {
+          if (events.length === 0) return;
+          try {
+            const res = await fetch(
+              `/api/events/summary?ids=${events.map((e) => e.id).join(",")}`,
+            );
+            if (!res.ok) return;
+            const summary = await res.json();
+
+            for (const ev of events) {
+              const s = summary[ev.id];
+              const parts = cardParts.get(ev.id);
+              if (!s || !parts) continue;
+
+              parts.cap.textContent = `${s.teams} / ${s.maxTeams} teams · ${s.maxTeamSize} players per team`;
+              if (s.teams >= s.maxTeams) {
+                parts.register.disabled = true;
+                parts.register.textContent = "Event full";
+              }
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        }
+
+        async function loadEvents() {
+          box.replaceChildren(el("p", null, "Loading events…"));
+
+          const params = new URLSearchParams({
+            q: searchInput.value.trim(),
+            format: formatSelect.value,
+            page: String(page),
+          });
+
+          try {
+            const res = await fetch(`/api/events?${params}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            page = data.page;
+            renderCards(data.events);
+            loadCapacity(data.events); // 👈 le e) : l'appel est ici
             prevBtn.disabled = !data.hasPrev;
             nextBtn.disabled = !data.hasNext;
             pageInfo.textContent = data.totalPages
@@ -382,6 +519,7 @@
           } else {
             setMsg(membersMsg, "");
           }
+          updateLeft();
         });
 
         membersBack.addEventListener("click", () => {

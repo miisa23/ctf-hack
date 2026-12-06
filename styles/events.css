@@ -448,6 +448,46 @@ footer .wrap {
 .modal .btn.block + .btn.block {
   margin-top: 10px;
 }
+.roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.roster-team {
+  background: var(--panel2, #1d1830);
+  border: 1px solid var(--line, #2d2640);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.roster-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.roster-player {
+  font: 12px var(--mono, monospace);
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line, #2d2640);
+  color: #cfc8e2;
+}
+.modal .spots {
+  margin: 12px 0 0;
+  font-weight: 700;
+  color: #17ffcc;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}т
 [hidden] {
   display: none !important;
 }
