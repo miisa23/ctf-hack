@@ -70,7 +70,7 @@ export async function checkRegistration(eventId, teamName, userId) {
   }
 
   // 1. la team globale existe ?
-  const t = await pool.query('SELECT id, team_name FROM teams WHERE team_name = $1', [teamName]);
+  const t = await pool.query('SELECT id, team_name, captain_id FROM teams WHERE team_name = $1', [teamName]);
   if (t.rowCount === 0) throw new RegError('not_found', "This team doesn't exist.", 404);
   const team = t.rows[0];
 
@@ -103,6 +103,7 @@ export async function checkRegistration(eventId, teamName, userId) {
     status: 'ok',
     teamId: team.id,
     teamName: team.team_name,
+    isCaptain: team.captain_id === userId,
     maxTeamSize: event.max_team_size,
     members: roster.rows.map((m) => ({
       id: m.id,

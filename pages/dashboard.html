@@ -76,6 +76,8 @@
           <div class="panel" id="requests">
             <h3>Requests</h3>
             <div class="list" id="requests-list"></div>
+            <h3 style="margin-top: 18px">Sent</h3>
+            <div class="list" id="sent-list"></div>
           </div>
         </div>
         <div class="panel" id="teams">
@@ -93,6 +95,18 @@
               style="flex: 1"
             />
             <button class="btn fill sm">Create team</button>
+          </form>
+          <form
+            id="join-form"
+            style="display: flex; gap: 10px; margin: 0 0 14px"
+          >
+            <input
+              id="join-name"
+              placeholder="Join an existing team (exact name)"
+              required
+              style="flex: 1"
+            />
+            <button class="btn sm">Ask to join</button>
           </form>
           <p class="hint" id="team-msg"></p>
           <div class="scroll">
@@ -383,6 +397,51 @@
         }
       }
 
+      // ---------- Requests I sent ----------
+      function renderSent(requests) {
+        const list = document.getElementById("sent-list");
+        list.replaceChildren();
+
+        if (requests.length === 0) {
+          list.append(el("p", "hint", "You have not sent any request."));
+          return;
+        }
+
+        for (const r of requests) {
+          const item = el("div", "item");
+
+          const title =
+            r.kind === "join_request"
+              ? `You asked to join ${r.teamName}`
+              : `You invited ${r.toName} to ${r.teamName}`;
+          const info = el("span");
+          info.append(el("b", null, title));
+
+          const act = el("span", "act");
+          // the .pill colours: green = approved, red = rejected, yellow = pending
+          const pillClass = r.status === "accepted" ? "approved" : r.status;
+          act.append(el("span", `pill ${pillClass}`, r.status));
+
+          if (r.status === "pending") {
+            const cancel = el("button", "btn sm", "Cancel");
+            cancel.type = "button";
+            cancel.addEventListener("click", async () => {
+              cancel.disabled = true;
+              const data = await postAction(`/api/requests/${r.requestId}/cancel`);
+              if (data.status === "cancelled") refresh();
+              else {
+                info.append(el("span", "hint", ` ${data.message}`));
+                cancel.disabled = false;
+              }
+            });
+            act.append(" ", cancel);
+          }
+
+          item.append(info, act);
+          list.append(item);
+        }
+      }
+
       // ---------- My teams table ----------
       function renderTeams(teams) {
         const body = document.getElementById("teams-body");
@@ -408,7 +467,7 @@
           const actions = el("td");
           if (t.isCaptain) {
             const invite = el("a", "btn sm", "Invite players");
-            invite.href = "/pages/users.html";
+            invite.href = `/pages/users.html?team=${t.id}`;
             actions.append(invite, " ");
           }
 
@@ -444,6 +503,26 @@
           }
         });
 
+      document
+        .getElementById("join-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const input = document.getElementById("join-name");
+          const data = await sendJson("/api/teams/join", "POST", {
+            teamName: input.value,
+          });
+          if (data.status === "sent") {
+            showMessage(
+              "team-msg",
+              `Request sent! The captain of "${data.teamName}" will review it.`,
+            );
+            input.value = "";
+            refresh();
+          } else {
+            showMessage("team-msg", data.message || "");
+          }
+        });
+
       // ---------- Submit an event ----------
       document
         .getElementById("event-form")
@@ -467,12 +546,13 @@
       // (accepting a request can also change your teams, so it refreshes both).
       async function refresh() {
         try {
-          const [dash, incoming, myTeams] = await Promise.all([
+          const [dash, incoming, outgoing, myTeams] = await Promise.all([
             getJson("/api/me/dashboard"),
             getJson("/api/requests/incoming"),
+            getJson("/api/requests/outgoing"),
             getJson("/api/me/teams"),
           ]);
-          if (!dash || !incoming || !myTeams) return;
+          if (!dash || !incoming || !outgoing || !myTeams) return;
 
           document.getElementById("tile-teams").textContent = dash.teams.length;
           document.getElementById("tile-requests").textContent =
@@ -487,6 +567,7 @@
           badge.hidden = dash.pendingRequests === 0;
 
           renderRequests(incoming.requests);
+          renderSent(outgoing.requests);
           renderTeams(myTeams.teams);
         } catch (err) {
           console.error(err);

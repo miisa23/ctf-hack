@@ -11,6 +11,90 @@ let timer;
 let page = 0;
 let lastRequest = 0; // ignore answers that arrive after a newer request
 
+// ---------- invitations ----------
+// dashboard "Invite players" links here with ?team=<id> so that team is preselected
+const wantedTeam = Number(new URLSearchParams(location.search).get('team')) || null;
+let me = null;            // logged-in user, or null
+let captainTeams = [];    // teams I captain = teams I can invite to
+let inviteTarget = null;  // player the pop-up is open for
+
+const inviteModal = document.getElementById('invite-modal');
+const inviteTitle = document.getElementById('invite-title');
+const inviteForm = document.getElementById('invite-form');
+const inviteTeam = document.getElementById('invite-team');
+const inviteMessage = document.getElementById('invite-message');
+const inviteMsg = document.getElementById('invite-msg');
+const inviteSend = document.getElementById('invite-send');
+const inviteNoTeam = document.getElementById('invite-noteam');
+
+function setInviteMsg(text){
+    inviteMsg.textContent = text;
+    inviteMsg.hidden = !text;
+}
+
+async function loadMe(){
+    try{
+        const res = await fetch('/api/auth/me');
+        if(!res.ok) return;
+        me = await res.json();
+        const teams = await fetch('/api/me/teams');
+        if(teams.ok) captainTeams = (await teams.json()).teams.filter((t) => t.isCaptain);
+    } catch(err){
+        console.error('Could not load your teams', err);
+    }
+}
+
+function openInvite(user){
+    inviteTarget = user;
+    inviteTitle.textContent = `Invite ${user.username}`;
+    setInviteMsg('');
+    inviteMessage.value = '';
+    inviteSend.disabled = false;
+
+    inviteTeam.replaceChildren();
+    for(const t of captainTeams){
+        const option = el('option', null, t.teamName);
+        option.value = String(t.id);
+        inviteTeam.append(option);
+    }
+    if(wantedTeam && captainTeams.some((t) => t.id === wantedTeam)){
+        inviteTeam.value = String(wantedTeam);
+    }
+
+    inviteForm.hidden = captainTeams.length === 0;
+    inviteNoTeam.hidden = captainTeams.length > 0;
+    inviteModal.hidden = false;
+}
+
+inviteForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if(!inviteTarget) return;
+    inviteSend.disabled = true;
+    try{
+        const res = await fetch(`/api/teams/${inviteTeam.value}/invite`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({userId: inviteTarget.id, message: inviteMessage.value}),
+        });
+        const data = await res.json();
+        if(data.status === 'sent'){
+            setInviteMsg(`Invitation sent! ${data.username} will see it in their dashboard.`);
+            setTimeout(() => { inviteModal.hidden = true; }, 1400);
+            return;
+        }
+        setInviteMsg(data.message || 'Could not send the invitation.');
+    } catch(err){
+        console.error(err);
+        setInviteMsg('Something went wrong. Try again.');
+    }
+    inviteSend.disabled = false;
+});
+
+document.getElementById('invite-close').addEventListener('click', () => { inviteModal.hidden = true; });
+inviteModal.addEventListener('click', (e) => {
+    if(e.target === inviteModal) inviteModal.hidden = true;
+});
+
 function el(tag, className, text){
     const e = document.createElement(tag);
     if(className) e.className = className;
@@ -41,9 +125,18 @@ function renderCard(user){
 
     if(user.bio) card.append(el('p', null, user.bio));
 
-    const btn = el('a', 'btn sm', 'Send request');
-    btn.href = '#';
-    card.append(btn);
+    // no button on my own card; logged-out visitors are sent to the login page
+    if(!me || me.id !== user.id){
+        const btn = el('a', 'btn sm', 'Send request');
+        btn.href = me ? '#' : '/pages/login.html';
+        if(me){
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openInvite(user);
+            });
+        }
+        card.append(btn);
+    }
 
     return card;
 }
@@ -120,4 +213,5 @@ for(const select of [categorySelect, levelSelect, countrySelect]){
     });
 }
 
-loadPlayers();
+// know who I am before drawing the cards (to hide my own "Send request")
+loadMe().then(loadPlayers);

@@ -6,6 +6,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:init": "node src/initdb.js",
+    "db:migrate": "node src/migrate.js",
     "test": "node --test",
     "bench": "node benchmarks/run.js"
   },
