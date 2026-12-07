@@ -511,3 +511,14 @@ td {
     transition: none !important;
   }
 }
+/* clickable specialty chips on the dashboard */
+#skill-chips .chip {
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+#skill-chips .chip:hover {
+  background: var(--mint); /* neon green */
+  border-color: var(--mint);
+  color: #14001f; /* dark text so it stays readable on the green */
+}

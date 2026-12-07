@@ -16,6 +16,8 @@ import {loadTries} from './structures/TrieStore.js';
 import teamsRoutes from './routes/teams_t.js';
 import requestsRoutes from './routes/requests_t.js';
 import meRoutes from './routes/me_t.js';
+import meProfileRoutes from './routes/me-profile.js';
+import meTeamsRoutes from './routes/me-teams.js';
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -47,6 +49,8 @@ app.use('/api/teams', teamsRoutes);
 app.use('/api/requests', requestsRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/me', meProfileRoutes);
+app.use('/api/me', meTeamsRoutes);
 
 
 app.use('/scripts', express.static(path.join(__dirname, '../scripts')));

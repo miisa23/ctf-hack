@@ -30,13 +30,6 @@
         ><a id="logout-btn" href="#">Log out</a>
       </aside>
       <div class="main">
-        <div class="top">
-          <input type="search" placeholder="Search players or events" /><a
-            class="btn fill sm"
-            href="#teams"
-            >New team</a
-          >
-        </div>
         <div class="tiles">
           <div class="tile"><b id="tile-teams">0</b><span>teams</span></div>
           <div class="tile m">
@@ -52,40 +45,31 @@
         <div class="duo">
           <div class="panel">
             <h3>Edit profile</h3>
-            <form onsubmit="return false;">
+            <form id="profile-form">
               <div class="two">
                 <div class="field">
-                  <label>Username</label
-                  ><input id="profile-username" value="null_ptr" />
+                  <label>Username</label>
+                  <input id="profile-username" readonly />
                 </div>
                 <div class="field">
                   <label>Country</label>
-                  <input required placeholder="e.g., CA" />
+                  <input
+                    id="profile-country"
+                    maxlength="2"
+                    placeholder="e.g., UZ"
+                  />
                 </div>
               </div>
               <div class="field">
-                <label>Level</label
-                ><select>
-                  <option>beginner</option>
-                  <option>intermediate</option>
-                  <option selected>advanced</option>
-                </select>
+                <label>Specialties (click to select)</label>
+                <div class="chips" id="skill-chips"></div>
               </div>
+              <div class="field" id="skill-levels"></div>
               <div class="field">
-                <label>Specialties</label>
-                <div class="chips">
-                  <span class="chip on">pwn</span
-                  ><span class="chip on">reverse</span
-                  ><span class="chip">web</span><span class="chip">crypto</span
-                  ><span class="chip">osint</span><span class="chip">stego</span
-                  ><span class="chip">forensics</span
-                  ><span class="chip">misc</span>
-                </div>
+                <label>Bio</label>
+                <textarea id="profile-bio" rows="3" maxlength="300"></textarea>
               </div>
-              <div class="field">
-                <label>Bio</label
-                ><textarea rows="3">Pwn &amp; Reverse Specialist</textarea>
-              </div>
+              <p class="hint" id="profile-msg"></p>
               <button class="btn fill">Save changes</button>
             </form>
           </div>
@@ -96,69 +80,92 @@
         </div>
         <div class="panel" id="teams">
           <h3>My teams</h3>
+          <form
+            id="team-form"
+            style="display: flex; gap: 10px; margin: 0 0 14px"
+          >
+            <input
+              id="team-name"
+              placeholder="New team name"
+              minlength="3"
+              maxlength="50"
+              required
+              style="flex: 1"
+            />
+            <button class="btn fill sm">Create team</button>
+          </form>
+          <p class="hint" id="team-msg"></p>
           <div class="scroll">
             <table>
-              <tr>
-                <th>Team</th>
-                <th>Type</th>
-                <th>Event</th>
-                <th>Captain</th>
-                <th>Members</th>
-                <th></th>
-              </tr>
-              <tr>
-                <td>null_pointers</td>
-                <td><span class="pill advanced">permanent</span></td>
-                <td>–</td>
-                <td>you</td>
-                <td>3</td>
-                <td><a class="btn sm" href="#">Invite player</a></td>
-              </tr>
-              <tr>
-                <td>cyber_duo</td>
-                <td><span class="pill intermediate">temporary</span></td>
-                <td>CyberHack 2026</td>
-                <td>cipher_cat</td>
-                <td>2</td>
-                <td>
-                  <a class="btn sm" href="/pages/events.html">Register</a>
-                </td>
-              </tr>
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  <th>Captain</th>
+                  <th>Members</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="teams-body"></tbody>
             </table>
           </div>
         </div>
         <div class="panel" id="submit">
           <h3>Submit an event</h3>
-          <form onsubmit="return false;">
+          <form id="event-form">
             <div class="two">
-              <div class="field"><label>Title</label><input /></div>
-              <div class="field"><label>Organization</label><input /></div>
+              <div class="field">
+                <label>Title</label><input id="event-title" required />
+              </div>
+              <div class="field">
+                <label>Organization</label><input id="event-host" />
+              </div>
             </div>
             <div class="two">
               <div class="field">
-                <label>Start</label><input type="datetime-local" />
+                <label>Start</label
+                ><input id="event-start" type="datetime-local" required />
               </div>
               <div class="field">
-                <label>End</label><input type="datetime-local" />
+                <label>End</label
+                ><input id="event-end" type="datetime-local" required />
+              </div>
+            </div>
+            <div class="two">
+              <div class="field">
+                <label>Format</label>
+                <select id="event-format">
+                  <option>jeopardy</option>
+                  <option>attack-defense</option>
+                  <option>mixed</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Official URL</label>
+                <input
+                  id="event-url"
+                  type="url"
+                  placeholder="https://..."
+                  required
+                />
               </div>
             </div>
             <div class="field">
-              <label>Format</label
-              ><select>
-                <option>jeopardy</option>
-                <option>attack-defense</option>
-                <option>mixed</option>
-              </select>
+              <label>Description</label>
+              <textarea id="event-desc" rows="3"></textarea>
             </div>
             <p class="hint" style="margin: 0 0 14px">
               New events stay pending until an admin approves them.
             </p>
+            <p class="hint" id="event-msg"></p>
             <button class="btn fill">Submit for approval</button>
           </form>
         </div>
       </div>
     </div>
     <script>
+      // ---------- small helpers ----------
+
+      // Make an element: el("p", "hint", "some text")
       function el(tag, className, text) {
         const e = document.createElement(tag);
         if (className) e.className = className;
@@ -166,6 +173,7 @@
         return e;
       }
 
+      // GET a JSON url. If we are not logged in (401), go to the login page.
       async function getJson(url) {
         const res = await fetch(url);
         if (res.status === 401) {
@@ -176,6 +184,7 @@
         return res.json();
       }
 
+      // POST with no body (used for accept / reject / leave)
       async function postAction(url) {
         try {
           const res = await fetch(url, { method: "POST" });
@@ -189,7 +198,34 @@
         }
       }
 
-      // --- le profil (déjà existant) ---
+      // Send JSON (used for the forms): method is "POST" or "PUT"
+      async function sendJson(url, method, body) {
+        try {
+          const res = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (res.status === 401) {
+            window.location.href = "/pages/login.html";
+            return { status: "error", message: "Not logged in." };
+          }
+          return await res.json();
+        } catch (err) {
+          console.error(err);
+          return {
+            status: "error",
+            message: "Something went wrong. Try again.",
+          };
+        }
+      }
+
+      // Show a message under a form: showMessage("profile-msg", "Saved.")
+      function showMessage(id, text) {
+        document.getElementById(id).textContent = text;
+      }
+
+      // ---------- username + avatar (top left) ----------
       async function loadDashboard() {
         const res = await fetch("/api/auth/me");
         if (!res.ok) {
@@ -205,7 +241,95 @@
         document.getElementById("profile-username").value = user.username;
       }
 
-      // --- le panneau Requests ---
+      // ---------- Edit profile ----------
+      const LEVELS = ["beginner", "intermediate", "advanced"];
+      let allSkills = []; // every skill name from the database
+      const selectedSkills = new Map(); // skill name -> level, e.g. "pwn" -> "advanced"
+
+      // Draw the clickable chips, and one level dropdown per selected skill
+      function renderSkillPicker() {
+        const chips = document.getElementById("skill-chips");
+        chips.replaceChildren();
+
+        for (const name of allSkills) {
+          const chip = el(
+            "span",
+            selectedSkills.has(name) ? "chip on" : "chip",
+            name,
+          );
+          chip.addEventListener("click", () => {
+            if (selectedSkills.has(name)) {
+              selectedSkills.delete(name);
+            } else {
+              selectedSkills.set(name, "beginner");
+            }
+            renderSkillPicker();
+          });
+          chips.append(chip);
+        }
+
+        const levels = document.getElementById("skill-levels");
+        levels.replaceChildren();
+
+        for (const [name, level] of selectedSkills) {
+          const row = el("div");
+          row.style.display = "flex";
+          row.style.gap = "10px";
+          row.style.alignItems = "center";
+          row.style.marginBottom = "8px";
+
+          const select = document.createElement("select");
+          for (const l of LEVELS) {
+            const option = el("option", null, l);
+            option.value = l;
+            select.append(option);
+          }
+          select.value = level;
+          select.addEventListener("change", () => {
+            selectedSkills.set(name, select.value);
+          });
+
+          row.append(el("span", "mono", name), select);
+          levels.append(row);
+        }
+      }
+
+      async function loadProfile() {
+        try {
+          const [profile, skills] = await Promise.all([
+            getJson("/api/me/profile"),
+            getJson("/api/me/skills"),
+          ]);
+          if (!profile || !skills) return;
+
+          document.getElementById("profile-country").value =
+            profile.country || "";
+          document.getElementById("profile-bio").value = profile.bio || "";
+
+          allSkills = skills.skills;
+          for (const s of profile.skills) selectedSkills.set(s.name, s.level);
+          renderSkillPicker();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document
+        .getElementById("profile-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const data = await sendJson("/api/me/profile", "PUT", {
+            country: document.getElementById("profile-country").value,
+            bio: document.getElementById("profile-bio").value,
+            skills: [...selectedSkills].map(([name, level]) => ({
+              name,
+              level,
+            })),
+          });
+          showMessage("profile-msg", data.message || "");
+        });
+
+      // ---------- Requests panel ----------
       function renderRequests(requests) {
         const list = document.getElementById("requests-list");
         list.replaceChildren();
@@ -259,14 +383,96 @@
         }
       }
 
-      // --- les cartes + le badge + les requests ---
+      // ---------- My teams table ----------
+      function renderTeams(teams) {
+        const body = document.getElementById("teams-body");
+        body.replaceChildren();
+
+        if (teams.length === 0) {
+          const row = el("tr");
+          const cell = el("td", null, "You are not in any team yet.");
+          cell.colSpan = 4;
+          row.append(cell);
+          body.append(row);
+          return;
+        }
+
+        for (const t of teams) {
+          const row = el("tr");
+          row.append(
+            el("td", null, t.teamName),
+            el("td", null, t.isCaptain ? "you" : t.captain),
+            el("td", null, String(t.memberCount)),
+          );
+
+          const actions = el("td");
+          if (t.isCaptain) {
+            const invite = el("a", "btn sm", "Invite players");
+            invite.href = "/pages/users.html";
+            actions.append(invite, " ");
+          }
+
+          const leave = el("button", "btn sm", "Leave");
+          leave.type = "button";
+          leave.addEventListener("click", async () => {
+            if (!confirm(`Leave ${t.teamName}?`)) return;
+            leave.disabled = true;
+            const data = await postAction(`/api/me/teams/${t.id}/leave`);
+            showMessage("team-msg", data.message || "");
+            if (data.status === "left") refresh();
+            else leave.disabled = false;
+          });
+          actions.append(leave);
+
+          row.append(actions);
+          body.append(row);
+        }
+      }
+
+      document
+        .getElementById("team-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const input = document.getElementById("team-name");
+          const data = await sendJson("/api/me/teams", "POST", {
+            teamName: input.value,
+          });
+          showMessage("team-msg", data.message || "");
+          if (data.status === "created") {
+            input.value = "";
+            refresh();
+          }
+        });
+
+      // ---------- Submit an event ----------
+      document
+        .getElementById("event-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const data = await sendJson("/api/events", "POST", {
+            title: document.getElementById("event-title").value,
+            hostName: document.getElementById("event-host").value,
+            format: document.getElementById("event-format").value,
+            description: document.getElementById("event-desc").value,
+            officialUrl: document.getElementById("event-url").value,
+            startsAt: document.getElementById("event-start").value,
+            endsAt: document.getElementById("event-end").value,
+          });
+          showMessage("event-msg", data.message || "");
+          if (data.status === "submitted") e.target.reset();
+        });
+
+      // ---------- tiles + badge + requests + teams ----------
+      // Called on page load and again after anything changes
+      // (accepting a request can also change your teams, so it refreshes both).
       async function refresh() {
         try {
-          const [dash, incoming] = await Promise.all([
+          const [dash, incoming, myTeams] = await Promise.all([
             getJson("/api/me/dashboard"),
             getJson("/api/requests/incoming"),
+            getJson("/api/me/teams"),
           ]);
-          if (!dash || !incoming) return;
+          if (!dash || !incoming || !myTeams) return;
 
           document.getElementById("tile-teams").textContent = dash.teams.length;
           document.getElementById("tile-requests").textContent =
@@ -281,12 +487,14 @@
           badge.hidden = dash.pendingRequests === 0;
 
           renderRequests(incoming.requests);
+          renderTeams(myTeams.teams);
         } catch (err) {
           console.error(err);
         }
       }
 
       loadDashboard();
+      loadProfile();
       refresh();
 
       document
