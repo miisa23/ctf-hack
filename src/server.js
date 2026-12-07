@@ -12,6 +12,7 @@ import registrationRoutes from './routes/registration_t.js';
 import leaderboardRoutes from './routes/leaderboard_t.js';
 
 import searchRoutes from './routes/search.js';
+import usersRoutes from './routes/users.js';
 import {loadTries} from './structures/TrieStore.js';
 import teamsRoutes from './routes/teams_t.js';
 import requestsRoutes from './routes/requests_t.js';
@@ -41,6 +42,7 @@ app.use(session({
 
 app.use('/api/auth', authRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/users', usersRoutes);
 app.use('/api/events', eventsRouter);
 app.use(express.static(path.join(__dirname, '../pages')));
 app.use('/api/events', registrationRoutes);

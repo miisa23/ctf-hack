@@ -39,29 +39,37 @@
       <div class="wrap">
         <div class="filters">
           <input id="user-search" type="text" placeholder="Search by username" autocomplete="off"/>
-          <select>
+          <select id="category">
             <option value="">All categories</option>
             <option>web</option>
             <option>crypto</option>
-            <option>osint</option>
-            <option>stego</option>
-            <option>forensics</option>
-            <option>reverse</option>
             <option>pwn</option>
-            <option>misc</option></select
-          ><select>
+            <option>reverse</option>
+            <option>forensics</option>
+            <option>osint</option>
+            <option>misc</option>
+            <option>stego</option>
+            <option>mobile</option>
+            <option>network</option>
+            <option>hardware</option>
+            <option>cloud</option>
+            <option>blockchain</option>
+            <option>ics</option>
+            <option>programming</option></select
+          ><select id="level">
             <option value="">All levels</option>
             <option>beginner</option>
             <option>intermediate</option>
             <option>advanced</option></select
-          ><select>
+          ><select id="country">
             <option value="">All countries</option>
             <option>UZ</option>
             <option>KZ</option>
             <option>KG</option>
             <option>TJ</option>
             <option>TR</option>
-            <option>DE</option></select
+            <option>DE</option>
+            <option>US</option></select
           ><span class="mono" id="user-count"></span>
         </div>
         <div class="cards" id="user-cards">
@@ -85,9 +93,27 @@
           </div> -->
           
         </div>
-        <div class="pager">
-          <a href="#">‹</a><a class="on" href="#">1</a><a href="#">2</a
-          ><a href="#">›</a>
+        <!-- The arrows: previous / next page (same as events.html) -->
+        <div class="pagination">
+          <button
+            id="prev"
+            class="btn ghost sm"
+            type="button"
+            aria-label="Previous page"
+            disabled
+          >
+            &larr;
+          </button>
+          <span id="page-info" class="mono"></span>
+          <button
+            id="next"
+            class="btn ghost sm"
+            type="button"
+            aria-label="Next page"
+            disabled
+          >
+            &rarr;
+          </button>
         </div>
       </div>
     </section>
