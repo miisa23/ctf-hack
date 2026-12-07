@@ -353,6 +353,18 @@ label {
   color: #06211c;
   border-color: var(--mint);
 }
+/* previous / next arrows (same as events.css) */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.pagination button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 /* footer */
 footer {
   border-top: 1px solid var(--line);
