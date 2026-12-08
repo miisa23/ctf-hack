@@ -497,3 +497,4 @@ td {
     transition: none !important;
   }
 }
+.chip-x { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; margin-left: 4px; }

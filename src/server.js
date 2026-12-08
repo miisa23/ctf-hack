@@ -20,6 +20,8 @@ import meRoutes from './routes/me_t.js';
 import meProfileRoutes from './routes/me-profile.js';
 import meTeamsRoutes from './routes/me-teams.js';
 
+import { requireAdmin, requireAdminPage } from './middleware/requireAdmin.js';
+import adminRoutes from './routes/admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -44,6 +46,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/events', eventsRouter);
+app.get(['/admin.html', '/pages/admin.html'], requireAdminPage, (req, res) =>
+  res.sendFile(path.join(__dirname, '../pages/admin.html'))
+);
+app.use('/api/admin', requireAdmin, adminRoutes);
 app.use(express.static(path.join(__dirname, '../pages')));
 app.use('/api/events', registrationRoutes);
 app.use('/api/events', eventsRouter);
@@ -55,9 +61,12 @@ app.use('/api/me', meProfileRoutes);
 app.use('/api/me', meTeamsRoutes);
 
 
+
 app.use('/scripts', express.static(path.join(__dirname, '../scripts')));
 app.use('/pages', express.static(path.join(__dirname, '../pages')));
 app.use('/styles', express.static(path.join(__dirname, '../styles')));
+
+
 
 app.get('/api/health', async (req, res) => {
   try {

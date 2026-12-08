@@ -522,3 +522,7 @@ td {
   border-color: var(--mint);
   color: #14001f; /* dark text so it stays readable on the green */
 }
+
+.dt { display: flex; gap: 8px; }
+.dt input { flex: 1; min-width: 0; }
+.dt select { width: 72px; }
