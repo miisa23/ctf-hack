@@ -121,15 +121,23 @@
               </div>
             </div>
             <div class="two">
-              <div class="field">
-                <label>Start</label
-                ><input id="event-start" type="datetime-local" required />
-              </div>
-              <div class="field">
-                <label>End</label
-                ><input id="event-end" type="datetime-local" required />
-              </div>
-            </div>
+  <div class="field">
+    <label>Start</label>
+    <div class="dt">
+      <input id="event-start-date" type="date" required />
+      <select id="event-start-hour" aria-label="Start hour"></select>
+      <select id="event-start-min" aria-label="Start minute"></select>
+    </div>
+  </div>
+  <div class="field">
+    <label>End</label>
+    <div class="dt">
+      <input id="event-end-date" type="date" required />
+      <select id="event-end-hour" aria-label="End hour"></select>
+      <select id="event-end-min" aria-label="End minute"></select>
+    </div>
+  </div>
+</div>
             <div class="two">
               <div class="field">
                 <label>Format</label>
@@ -449,18 +457,68 @@
         .getElementById("event-form")
         .addEventListener("submit", async (e) => {
           e.preventDefault();
+        
+          const start = readDateTime("event-start");
+          const end = readDateTime("event-end");
+        
+          if (!start || !end) {
+            showMessage("event-msg", "Pick a date for both start and end.");
+            return;
+          }
+          if (end <= start) {
+            showMessage("event-msg", "End must be after start.");
+            return;
+          }
+        
           const data = await sendJson("/api/events", "POST", {
             title: document.getElementById("event-title").value,
             hostName: document.getElementById("event-host").value,
             format: document.getElementById("event-format").value,
             description: document.getElementById("event-desc").value,
             officialUrl: document.getElementById("event-url").value,
-            startsAt: document.getElementById("event-start").value,
-            endsAt: document.getElementById("event-end").value,
+            startsAt: start.toISOString(), // e.g. "2026-12-10T04:00:00.000Z"
+            endsAt: end.toISOString(),
           });
           showMessage("event-msg", data.message || "");
           if (data.status === "submitted") e.target.reset();
         });
+
+
+        // ---------- date + time pickers ----------
+// Fill the hour (00-23) and minute (00, 05, ... 55) dropdowns
+function buildTimePicker(prefix, defaultHour) {
+  const hour = document.getElementById(`${prefix}-hour`);
+  const min = document.getElementById(`${prefix}-min`);
+
+  for (let h = 0; h < 24; h++) {
+    const text = String(h).padStart(2, "0");
+    const option = el("option", null, text);
+    option.value = text;
+    option.defaultSelected = h === defaultHour; // so form.reset() returns here
+    hour.append(option);
+  }
+  for (let m = 0; m < 60; m += 5) {
+    const text = String(m).padStart(2, "0");
+    const option = el("option", null, text);
+    option.value = text;
+    option.defaultSelected = m === 0;
+    min.append(option);
+  }
+  hour.value = String(defaultHour).padStart(2, "0");
+  min.value = "00";
+}
+
+// Combine the date + hour + minute into one Date (or null if no date picked)
+function readDateTime(prefix) {
+  const date = document.getElementById(`${prefix}-date`).value; // "2026-12-10"
+  if (!date) return null;
+  const hour = document.getElementById(`${prefix}-hour`).value;
+  const min = document.getElementById(`${prefix}-min`).value;
+  return new Date(`${date}T${hour}:${min}`); // local time
+}
+
+buildTimePicker("event-start", 9);  // default 09:00
+buildTimePicker("event-end", 18);   // default 18:00
 
       // ---------- tiles + badge + requests + teams ----------
       // Called on page load and again after anything changes
