@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireLogin } from '../middleware/requireLogin.js';
 import { RegError } from '../services/registration_t.js';
-import { listIncoming, respondToRequest } from '../services/joinRequests_t.js';
+import { listIncoming, listOutgoing, respondToRequest, cancelRequest } from '../services/joinRequests_t.js';
 
 const router = Router();
 
@@ -28,6 +28,15 @@ router.get('/incoming', requireLogin, async (req, res) => {
   }
 });
 
+// GET /api/requests/outgoing   (ce que j'ai envoyé : invitations + demandes)
+router.get('/outgoing', requireLogin, async (req, res) => {
+  try {
+    res.json({ requests: await listOutgoing(req.userId) });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 // POST /api/requests/:requestId/accept
 router.post('/:requestId/accept', requireLogin, async (req, res) => {
   try {
@@ -41,6 +50,15 @@ router.post('/:requestId/accept', requireLogin, async (req, res) => {
 router.post('/:requestId/reject', requireLogin, async (req, res) => {
   try {
     res.json(await respondToRequest(parseId(req), req.userId, 'reject'));
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// POST /api/requests/:requestId/cancel   (l'expéditeur retire sa request en attente)
+router.post('/:requestId/cancel', requireLogin, async (req, res) => {
+  try {
+    res.json(await cancelRequest(parseId(req), req.userId));
   } catch (err) {
     sendError(res, err);
   }

@@ -11,7 +11,7 @@ async function setupNav(){
         dashLink.style.display = '';
 
         const name = document.createElement('span');
-        name.classNmae = 'mono';
+        name.className = 'mono';
         name.textContent = user.username;
 
         const logout = document.createElement('a');

@@ -123,6 +123,29 @@
         ><span>Node.js · Express · PostgreSQL</span>
       </div>
     </footer>
+    <!-- Pop-up: invite a player to one of my teams -->
+    <div class="modal-overlay" id="invite-modal" hidden>
+      <div class="modal">
+        <button type="button" class="modal-close" id="invite-close" aria-label="Close">×</button>
+        <h2 id="invite-title">Invite player</h2>
+        <form id="invite-form">
+          <div class="field">
+            <label for="invite-team">Team</label>
+            <select id="invite-team"></select>
+          </div>
+          <div class="field">
+            <label for="invite-message">Message (optional)</label>
+            <textarea id="invite-message" rows="3" maxlength="300" placeholder="Hey, want to play with us?"></textarea>
+          </div>
+          <p id="invite-msg" class="sub msg" hidden></p>
+          <button type="submit" class="btn fill block" id="invite-send">Send invitation</button>
+        </form>
+        <div id="invite-noteam" hidden>
+          <p class="sub msg">You need to be the captain of a team to invite players.</p>
+          <a class="btn fill block" href="/pages/dashboard.html#teams">Create a team</a>
+        </div>
+      </div>
+    </div>
     <script src="/scripts/auth-ui.js"></script>
     <script src="/scripts/users-search.js"></script>
   </body>

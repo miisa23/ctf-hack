@@ -487,7 +487,7 @@ footer .wrap {
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}т
+}
 [hidden] {
   display: none !important;
 }
@@ -544,4 +544,24 @@ footer .wrap {
   * {
     transition: none !important;
   }
+}
+
+.modal .invite-box {
+  margin: 4px 0 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.modal .invite-box label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.modal .invite-row {
+  display: flex;
+  gap: 8px;
+}
+.modal .invite-row input {
+  flex: 1;
+  min-width: 0;
 }

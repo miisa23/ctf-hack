@@ -1,3 +1,4 @@
+import { countIncoming } from './joinRequests_t.js';
 import { pool } from '../db.js';
 
 export async function getDashboard(userId) {
@@ -34,19 +35,14 @@ export async function getDashboard(userId) {
     ),
 
     // requests en attente pour moi
-    pool.query(
-      `SELECT COUNT(*)::int AS n
-         FROM team_requests
-        WHERE receiver_id = $1 AND req_status = 'pending'`,
-      [userId]
-    ),
+    countIncoming(userId),
 
     // mes demandes envoyées à un captain
     pool.query(
       `SELECT r.request_id, t.team_name, r.req_status, r.created_at
          FROM team_requests r
          JOIN teams t ON t.id = r.team_id
-        WHERE r.sender_id = $1 AND t.captain_id = r.receiver_id
+        WHERE r.sender_id = $1 AND r.req_type = 'join'
         ORDER BY r.created_at DESC
         LIMIT 10`,
       [userId]
@@ -71,7 +67,7 @@ export async function getDashboard(userId) {
       teamName: r.team_name,
       status: r.e_status,
     })),
-    pendingRequests: pending.rows[0].n,
+    pendingRequests: pending,
     sentRequests: sent.rows.map((r) => ({
       requestId: r.request_id,
       teamName: r.team_name,

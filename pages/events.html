@@ -124,6 +124,15 @@
           <p class="sub" id="members-sub"></p>
           <p class="spots" id="members-left"></p>
           <div id="members-list" class="members-list"></div>
+          <!-- Captain only: invite someone who is not in the team yet -->
+          <div id="invite-box" class="invite-box" hidden>
+            <label for="invite-name">Missing a teammate? Invite a player</label>
+            <div class="invite-row">
+              <input type="text" id="invite-name" placeholder="username" autocomplete="off" />
+              <button type="button" class="btn sm" id="invite-btn">Invite</button>
+            </div>
+            <p id="invite-msg" class="sub msg" hidden></p>
+          </div>
           <p id="members-msg" class="sub msg" hidden></p>
           <button type="submit" class="btn fill block">Register team</button>
           <button type="button" class="btn ghost block" id="members-back">
@@ -190,6 +199,10 @@
         const rosterSub = document.getElementById("roster-sub");
         const rosterList = document.getElementById("roster-list");
         const membersLeft = document.getElementById("members-left");
+        const inviteBox = document.getElementById("invite-box");
+        const inviteName = document.getElementById("invite-name");
+        const inviteBtn = document.getElementById("invite-btn");
+        const inviteMsg = document.getElementById("invite-msg");
         const cardParts = new Map(); // id de l'event -> { cap, register }
         async function openRoster(ev) {
           rosterTitle.textContent = ev.title;
@@ -258,6 +271,9 @@
           membersList.replaceChildren();
           createBtn.hidden = true;
           requestBtn.hidden = true;
+          inviteBox.hidden = true;
+          inviteName.value = "";
+          setMsg(inviteMsg, "");
           currentTeamId = null;
         }
 
@@ -494,7 +510,7 @@
             currentTeamId = data.teamId;
             setMsg(
               teamMsg,
-              `You are not a member of "${data.teamName}". You can ask its captain to let you in.`,
+              `"${data.teamName}" exists but you are not in it yet (it is not registered for this event either). Ask its captain to let you in, then the team can be registered.`,
             );
             requestBtn.hidden = false;
             return;
@@ -506,6 +522,7 @@
           membersSub.textContent = `${data.teamName}: select who plays in this event.`;
           renderMembers(data.members);
           updateLeft();
+          inviteBox.hidden = !data.isCaptain;
           teamForm.hidden = true;
           membersForm.hidden = false;
         });
@@ -559,6 +576,30 @@
 
           createBtn.hidden = true;
           teamForm.requestSubmit(); // relance le "Continue" : la team existe maintenant
+        });
+
+        // Captain : invite un joueur. Il apparaîtra dans la liste quand il aura accepté.
+        async function sendInvite() {
+          const username = inviteName.value.trim();
+          if (!currentTeamId || !username) return;
+          inviteBtn.disabled = true;
+          const data = await postJson(`/api/teams/${currentTeamId}/invite`, {
+            username,
+          });
+          inviteBtn.disabled = false;
+          if (data.status !== "sent") return setMsg(inviteMsg, data.message);
+          inviteName.value = "";
+          setMsg(
+            inviteMsg,
+            `Invitation sent to ${data.username}. They will show up here once they accept.`,
+          );
+        }
+        inviteBtn.addEventListener("click", sendInvite);
+        inviteName.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault(); // ne pas soumettre le formulaire "Register team"
+            sendInvite();
+          }
         });
 
         requestBtn.addEventListener("click", async () => {

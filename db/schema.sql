@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS team_requests(
     sender_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     receiver_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     team_id INT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    req_type VARCHAR(10) NOT NULL
+           CONSTRAINT chk_req_type CHECK (req_type IN ('invite', 'join')),
     req_status VARCHAR(30) NOT NULL DEFAULT 'pending'
            CHECK(req_status IN ('pending', 'accepted', 'rejected')),
     message TEXT,
@@ -330,26 +332,26 @@ INSERT INTO event_registrations(event_id, team_id, registered_at) VALUES
 
 
 -- INSERTING TEAM REQUESTS
-INSERT INTO team_requests(sender_id, receiver_id, team_id, req_status, message, created_at, responded_at) VALUES
-    (7, 20, 1, 'accepted', 'Join us, we need your skills!', '2026-11-10 09:00:00+05', '2026-11-10 15:00:00+05'),
-    (4, 19, 2, 'accepted', 'We would love to have you on the team.', '2026-11-11 11:00:00+05', '2026-11-11 18:00:00+05'),
-    (9, 21, 3, 'accepted', 'Team up for the next CTF?', '2026-11-12 13:00:00+05', '2026-11-12 21:00:00+05'),
-    (14, 8, 4, 'accepted', 'Join us, we need your skills!', '2026-11-11 12:00:00+05', '2026-11-11 21:00:00+05'),
-    (13, 15, 7, 'accepted', 'We would love to have you on the team.', '2026-11-12 14:00:00+05', '2026-11-13 00:00:00+05'),
-    (19, 4, 8, 'accepted', 'Team up for the next CTF?', '2026-11-13 16:00:00+05', '2026-11-14 03:00:00+05'),
-    (7, 15, 1, 'rejected', 'Interested in joining us?', '2026-11-12 15:00:00+05', '2026-11-12 20:00:00+05'),
-    (4, 5, 2, 'rejected', 'Interested in joining us?', '2026-11-13 17:00:00+05', '2026-11-13 23:00:00+05'),
-    (9, 4, 3, 'rejected', 'Interested in joining us?', '2026-11-14 19:00:00+05', '2026-11-15 02:00:00+05'),
-    (14, 20, 4, 'rejected', 'Interested in joining us?', '2026-11-13 18:00:00+05', '2026-11-14 02:00:00+05'),
-    (13, 12, 7, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-14 20:00:00+05', NULL),
-    (20, 10, 9, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-15 22:00:00+05', NULL),
-    (14, 15, 4, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-14 21:00:00+05', NULL),
-    (17, 18, 5, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-15 23:00:00+05', NULL),
-    (19, 12, 8, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-17 01:00:00+05', NULL),
-    (8, 10, 11, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-16 00:00:00+05', NULL),
-    (11, 18, 6, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-17 02:00:00+05', NULL),
-    (21, 12, 10, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-18 04:00:00+05', NULL),
-    (4, 15, 2, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-17 03:00:00+05', NULL);
+INSERT INTO team_requests(req_type, sender_id, receiver_id, team_id, req_status, message, created_at, responded_at) VALUES
+    ('invite', 7, 20, 1, 'accepted', 'Join us, we need your skills!', '2026-11-10 09:00:00+05', '2026-11-10 15:00:00+05'),
+    ('invite', 4, 19, 2, 'accepted', 'We would love to have you on the team.', '2026-11-11 11:00:00+05', '2026-11-11 18:00:00+05'),
+    ('invite', 9, 21, 3, 'accepted', 'Team up for the next CTF?', '2026-11-12 13:00:00+05', '2026-11-12 21:00:00+05'),
+    ('invite', 14, 8, 4, 'accepted', 'Join us, we need your skills!', '2026-11-11 12:00:00+05', '2026-11-11 21:00:00+05'),
+    ('invite', 13, 15, 7, 'accepted', 'We would love to have you on the team.', '2026-11-12 14:00:00+05', '2026-11-13 00:00:00+05'),
+    ('invite', 19, 4, 8, 'accepted', 'Team up for the next CTF?', '2026-11-13 16:00:00+05', '2026-11-14 03:00:00+05'),
+    ('invite', 7, 15, 1, 'rejected', 'Interested in joining us?', '2026-11-12 15:00:00+05', '2026-11-12 20:00:00+05'),
+    ('invite', 4, 5, 2, 'rejected', 'Interested in joining us?', '2026-11-13 17:00:00+05', '2026-11-13 23:00:00+05'),
+    ('invite', 9, 4, 3, 'rejected', 'Interested in joining us?', '2026-11-14 19:00:00+05', '2026-11-15 02:00:00+05'),
+    ('invite', 14, 20, 4, 'rejected', 'Interested in joining us?', '2026-11-13 18:00:00+05', '2026-11-14 02:00:00+05'),
+    ('invite', 13, 12, 7, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-14 20:00:00+05', NULL),
+    ('invite', 20, 10, 9, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-15 22:00:00+05', NULL),
+    ('invite', 14, 15, 4, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-14 21:00:00+05', NULL),
+    ('invite', 17, 18, 5, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-15 23:00:00+05', NULL),
+    ('invite', 19, 12, 8, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-17 01:00:00+05', NULL),
+    ('invite', 8, 10, 11, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-16 00:00:00+05', NULL),
+    ('invite', 11, 18, 6, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-17 02:00:00+05', NULL),
+    ('invite', 21, 12, 10, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-18 04:00:00+05', NULL),
+    ('invite', 4, 15, 2, 'pending', 'Looking for a teammate for the upcoming CTFs.', '2026-11-17 03:00:00+05', NULL);
 
 INSERT INTO event_team_members (reg_id, team_id, event_id, user_id)
 
